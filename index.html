@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Company News Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeede9;
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --text3: #9e9e99;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --info-bg: #E6F1FB;
+    --info-text: #185FA5;
+    --danger-text: #A32D2D;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252523;
+      --bg3: #2e2e2b;
+      --text: #f0f0ec;
+      --text2: #9e9e99;
+      --text3: #6b6b66;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --info-bg: #0c2d4a;
+      --info-text: #85B7EB;
+      --danger-text: #F09595;
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .app {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .app-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 1.75rem;
+  }
+
+  .app-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #3B6D11;
+    background: #EAF3DE;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #3B6D11;
+    animation: pulse 2s infinite;
+  }
+
+  .live-badge.paused { color: var(--text3); background: var(--bg2); }
+  .live-badge.paused .live-dot { background: var(--text3); animation: none; }
+
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: flex-end;
+  }
+
+  @media (max-width: 600px) {
+    .setup-grid { grid-template-columns: 1fr; }
+  }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: var(--text2); }
+  .field label a { color: var(--info-text); font-size: 11px; margin-left: 4px; }
+
+  input[type="text"], input[type="password"], select {
+    height: 38px;
+    padding: 0 12px;
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text);
+    font-family: var(--font);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+
+  input[type="password"] { font-family: var(--mono); font-size: 13px; }
+  input:focus, select:focus { border-color: var(--info-text); }
+
+  .btn-primary {
+    height: 38px;
+    padding: 0 20px;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: var(--font);
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.82; }
+
+  .btn-sec {
+    height: 34px;
+    padding: 0 14px;
+    background: var(--bg2);
+    color: var(--text);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-sec:hover { background: var(--bg3); }
+  .btn-sec.active { border-color: var(--info-text); color: var(--info-text); }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px 4px 12px;
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    transition: opacity 0.2s;
+  }
+  .pill.fetching { opacity: 0.45; }
+  .pill .rm {
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--text3);
+    line-height: 1;
+    padding: 0 2px;
+  }
+  .pill .rm:hover { color: var(--danger-text); }
+
+  .refresh-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .refresh-ctrl select { width: auto; height: 34px; font-size: 12px; padding: 0 8px; }
+
+  .countdown {
+    font-size: 12px;
+    color: var(--text3);
+    min-width: 40px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text2);
+    min-height: 18px;
+    margin-top: 0.6rem;
+  }
+  .status-row.err { color: var(--danger-text); }
+
+  /* Multi-column feed grid */
+  .feed-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .col-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .col-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--bg2);
+  }
+
+  .col-ticker {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+
+  .col-count {
+    font-size: 11px;
+    color: var(--text2);
+    background: var(--bg);
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 0.5px solid var(--border);
+  }
+
+  .col-updated { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+  .col-body {
+    padding: 0 1.25rem;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .col-body::-webkit-scrollbar { width: 4px; }
+  .col-body::-webkit-scrollbar-track { background: transparent; }
+  .col-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 999px; }
+
+  .item {
+    padding: 0.9rem 1.25rem 0.9rem 1rem;
+    border-bottom: 0.5px solid var(--border);
+    border-left: 3px solid transparent;
+    margin: 0 -1.25rem;
+  }
+  .item:last-child { border-bottom: none; }
+  .item.pos { background: #f2faf0; border-left-color: #3B6D11; }
+  .item.neg { background: #fef5f5; border-left-color: #A32D2D; }
+  .item.neu { background: transparent; border-left-color: transparent; }
+
+  .item-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 5px;
+  }
+
+  .item-date { font-size: 11px; color: var(--text3); white-space: nowrap; }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: var(--radius);
+    width: fit-content;
+  }
+  .bp { background: #EAF3DE; color: #3B6D11; }
+  .bn { background: #FCEBEB; color: #A32D2D; }
+  .bu { background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+
+  .headline {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.5;
+    text-decoration: none;
+    display: block;
+    margin-bottom: 5px;
+  }
+  .headline:hover { color: var(--info-text); }
+
+  .summary {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.55;
+    margin-bottom: 5px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .item-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .source { font-size: 11px; color: var(--text3); }
+
+  .new-tag {
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--info-bg);
+    color: var(--info-text);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3.5rem 0;
+    color: var(--text3);
+  }
+
+  .empty-state svg {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 0.75rem;
+    opacity: 0.4;
+  }
+
+  .empty-state p { font-size: 14px; margin-bottom: 4px; }
+  .empty-state small { font-size: 12px; }
+  .empty-state a { color: var(--info-text); }
+
+  .no-news { font-size: 12px; color: var(--text3); padding: 0.75rem 0; }
+  .col-error { font-size: 12px; color: var(--danger-text); padding: 0.75rem 0; }
+
+  .events-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .events-table th { font-size: 11px; font-weight: 500; color: var(--text3); text-align: left; padding: 0 1rem 0.6rem 0; border-bottom: 0.5px solid var(--border); text-transform: uppercase; letter-spacing: 0.4px; }
+  .events-table td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+  .events-table tr:last-child td { border-bottom: none; }
+  .ev-ticker { font-weight: 600; font-size: 12px; color: var(--info-text); background: var(--info-bg); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .ev-type { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 6px; }
+  .ev-earnings { background: #FAEEDA; color: #633806; }
+  .ev-dividend { background: #EAF3DE; color: #27500A; }
+  .ev-ipo { background: #EEEDFE; color: #3C3489; }
+  .ev-date { font-size: 12px; color: var(--text2); white-space: nowrap; }
+  .ev-days { font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .ev-days.soon { background: #FCEBEB; color: #A32D2D; }
+  .ev-days.upcoming { background: #FAEEDA; color: #633806; }
+  .ev-days.later { background: var(--bg2); color: var(--text3); }
+  .ev-detail { font-size: 12px; color: var(--text2); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <h1 class="app-title">Company News Dashboard</h1>
+    <span class="live-badge paused" id="live-badge">
+      <span class="live-dot"></span>
+      <span id="live-label">idle</span>
+    </span>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div onclick="toggleSetup()" style="display:flex;align-items:center;justify-content:space-between;padding:0.85rem 1.5rem;cursor:pointer;user-select:none;" id="setup-toggle">
+      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+        <span style="font-size:13px;font-weight:500;color:var(--text);">Settings</span>
+        <div class="pills" id="pills" style="flex:1;">
+          <span style="font-size:12px;color:var(--text3);">No tickers yet</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+        <div class="refresh-ctrl">
+          <select id="interval-sel" onchange="event.stopPropagation();updateInterval()" style="height:30px;font-size:12px;">
+            <option value="60">Every 1 min</option>
+            <option value="300" selected>Every 5 min</option>
+            <option value="600">Every 10 min</option>
+            <option value="1800">Every 30 min</option>
+          </select>
+          <button class="btn-sec" style="height:30px;font-size:12px;" onclick="event.stopPropagation();refreshAll(true)">↺ Refresh Now</button>
+          <span class="countdown" id="countdown"></span>
+        </div>
+        <span id="setup-chevron" style="font-size:14px;color:var(--text3);transition:transform 0.2s;">▾</span>
+      </div>
+    </div>
+
+    <div id="setup-body" style="border-top:0.5px solid var(--border);padding:1.25rem 1.5rem;">
+      <div class="setup-grid">
+        <div class="field">
+          <label>Finnhub API key <a href="https://finnhub.io/register" target="_blank">get free key ↗</a></label>
+          <input type="password" id="api-key" placeholder="Paste API key here" />
+        </div>
+        <div class="field">
+          <label>Add ticker</label>
+          <input type="text" id="ticker-in" placeholder="e.g. AAPL, MSFT" maxlength="10" autocomplete="off" style="text-transform:uppercase;" />
+        </div>
+        <button class="btn-primary" onclick="addTicker()">+ Add</button>
+      </div>
+      <div class="status-row" id="status-row" style="margin-top:0.75rem;">
+        <span id="status-txt">Add tickers and your API key to start.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feed-grid" id="feed">
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>
+      </svg>
+      <p>Your live news feed will appear here</p>
+      <small>Get a free Finnhub API key at <a href="https://finnhub.io/register" target="_blank">finnhub.io</a> — no credit card needed</small>
+    </div>
+  </div>
+
+  <div id="events-section" style="display:none; margin-top:2rem;">
+    <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:1rem;">
+      <h2 style="font-size:16px;font-weight:600;color:var(--text);letter-spacing:-0.2px;">Upcoming Events</h2>
+      <span style="font-size:12px;color:var(--text3);">Next 90 days · earnings, dividends &amp; IPOs</span>
+    </div>
+    <div class="card" id="events-body">
+      <div style="font-size:13px;color:var(--text3);padding:0.5rem 0;">Loading events…</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let tickers = [];
+let cache = {};
+let seenIds = {};
+let paused = false;
+let intervalSec = 300;
+let cdTimer = null;
+let countdown = 300;
+let running = false;
+
+const $ = id => document.getElementById(id);
+
+function fmtDate(ts) {
+  return new Date(ts * 1000).toLocaleDateString('en-SG', {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function fmtNow() {
+  return new Date().toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' });
+}
+
+function sentiment(n) {
+  const s = n.sentiment;
+  if (!s) return 'neutral';
+  const score = (s.bullishPercent || 0) - (s.bearishPercent || 0);
+  if (score > 10) return 'positive';
+  if (score < -10) return 'negative';
+  return 'neutral';
+}
+
+function truncate(str, maxLen) {
+  if (!str) return '';
+  return str.length > maxLen ? str.slice(0, maxLen).trimEnd() + '…' : str;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('cnews_tickers', JSON.stringify(tickers));
+    const key = $('api-key').value.trim();
+    if (key) localStorage.setItem('cnews_key', key);
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const t = localStorage.getItem('cnews_tickers');
+    if (t) {
+      JSON.parse(t).forEach(ticker => {
+        tickers.push(ticker);
+        cache[ticker] = null;
+        seenIds[ticker] = new Set();
+      });
+    }
+    const k = localStorage.getItem('cnews_key');
+    if (k) $('api-key').value = k;
+  } catch(e) {}
+}
+
+function renderPills() {
+  if (tickers.length === 0) {
+    $('pills').innerHTML = '<span style="font-size:12px;color:var(--text3);">No tickers yet</span>';
+    return;
+  }
+  $('pills').innerHTML = tickers.map(t =>
+    `<span class="pill" id="pill-${t}">${t}<span class="rm" onclick="removeTicker('${t}')" title="Remove">×</span></span>`
+  ).join('');
+}
+
+function setStatus(msg, err) {
+  $('status-txt').textContent = msg;
+  $('status-row').className = 'status-row' + (err ? ' err' : '');
+}
+
+function setLive(active) {
+  const badge = $('live-badge');
+  const label = $('live-label');
+  if (active) {
+    badge.className = 'live-badge';
+    label.textContent = 'live';
+  } else {
+    badge.className = 'live-badge paused';
+    label.textContent = paused ? 'paused' : 'idle';
+  }
+}
+
+function addTicker() {
+  const raw = $('ticker-in').value.trim().toUpperCase().replace(/[^A-Z.]/g, '');
+  if (!raw || tickers.includes(raw)) { $('ticker-in').value = ''; return; }
+  tickers.push(raw);
+  cache[raw] = null;
+  seenIds[raw] = new Set();
+  renderPills();
+  $('ticker-in').value = '';
+  saveState();
+  if (!paused) refreshTicker(raw, true).then(() => { renderFeed(); });
+}
+
+function removeTicker(t) {
+  tickers = tickers.filter(x => x !== t);
+  delete cache[t];
+  delete seenIds[t];
+  renderPills();
+  renderFeed();
+  saveState();
+}
+
+$('ticker-in').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addTicker(); }
+});
+
+$('api-key').addEventListener('change', () => saveState());
+
+async function fetchTicker(symbol) {
+  const apiKey = $('api-key').value.trim();
+  if (!apiKey) throw new Error('No API key — paste your Finnhub key above');
+  const to = new Date();
+  const from = new Date();
+  from.setDate(from.getDate() - 14);
+  const fmt = d => d.toISOString().split('T')[0];
+  const url = `https://finnhub.io/api/v1/company-news?symbol=${symbol}&from=${fmt(from)}&to=${fmt(to)}&token=${apiKey}`;
+  const r = await fetch(url);
+  if (r.status === 401) throw new Error('Invalid API key');
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const data = await r.json();
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+async function refreshTicker(symbol, markNew) {
+  const pill = document.getElementById(`pill-${symbol}`);
+  if (pill) pill.className = 'pill fetching';
+  try {
+    const items = await fetchTicker(symbol);
+    if (!Array.isArray(items)) throw new Error('Unexpected response — check API key');
+    const sorted = items.sort((a, b) => b.datetime - a.datetime);
+    let newCount = 0;
+    sorted.forEach(n => {
+      const id = String(n.id || (n.headline + n.datetime));
+      if (markNew && !seenIds[symbol].has(id)) newCount++;
+      seenIds[symbol].add(id);
+    });
+    cache[symbol] = { items: sorted, updated: fmtNow(), newCount: markNew ? newCount : 0 };
+  } catch (e) {
+    cache[symbol] = { items: [], updated: fmtNow(), error: e.message, newCount: 0 };
+  }
+  if (pill) pill.className = 'pill';
+}
+
+async function refreshAll(manual) {
+  if (running && !manual) return;
+  const apiKey = $('api-key').value.trim();
+  if (!apiKey) { setStatus('Paste your Finnhub API key to start.', true); return; }
+  if (tickers.length === 0) { setStatus('Add at least one ticker.', true); return; }
+  running = true;
+  setLive(true);
+  setStatus(`Refreshing ${tickers.length} ticker${tickers.length > 1 ? 's' : ''}…`);
+  await Promise.all(tickers.map(t => refreshTicker(t, true)));
+  renderFeed();
+  fetchEvents();
+  setStatus(`Updated at ${fmtNow()} · auto-refresh every ${intervalSec >= 60 ? intervalSec / 60 + ' min' : intervalSec + 's'}`);
+  running = false;
+  if (!paused) startCountdown();
+}
+
+function renderFeed() {
+  if (tickers.length === 0) {
+    $('feed').innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>
+      </svg>
+      <p>Your live news feed will appear here</p>
+      <small>Get a free Finnhub API key at <a href="https://finnhub.io/register" target="_blank">finnhub.io</a> — no credit card needed</small>
+    </div>`;
+    return;
+  }
+
+  $('feed').innerHTML = tickers.map(t => {
+    const d = cache[t];
+
+    if (!d) return `<div class="col-card">
+      <div class="col-head"><span class="col-ticker">${t}</span><span class="col-count">—</span></div>
+      <div class="col-body"><div class="no-news">Loading…</div></div>
+    </div>`;
+
+    if (d.error) return `<div class="col-card">
+      <div class="col-head"><span class="col-ticker">${t}</span><span class="col-count" style="color:var(--danger-text)">error</span></div>
+      <div class="col-body"><div class="col-error">${d.error}</div></div>
+    </div>`;
+
+    if (!d.items || d.items.length === 0) return `<div class="col-card">
+      <div class="col-head"><span class="col-ticker">${t}</span><span class="col-count">0 articles</span></div>
+      <div class="col-body"><div class="no-news">No news in the last 2 weeks.</div></div>
+    </div>`;
+
+    const rows = d.items.map((n, i) => {
+      const s = sentiment(n);
+      const bc = s === 'positive' ? 'bp' : s === 'negative' ? 'bn' : 'bu';
+      const isNew = i < (d.newCount || 0) && d.newCount > 0;
+      const summary = truncate(n.summary, 180);
+      const sClass = s === 'positive' ? 'pos' : s === 'negative' ? 'neg' : 'neu';
+      return `<div class="item ${sClass}">
+        <div class="item-top">
+          <span class="item-date">${fmtDate(n.datetime)}</span>
+          <span class="badge ${bc}">${s}</span>
+          ${isNew ? '<span class="new-tag">new</span>' : ''}
+        </div>
+        <a class="headline" href="${n.url}" target="_blank" rel="noopener">${n.headline}</a>
+        ${summary ? `<p class="summary">${summary}</p>` : ''}
+        <div class="item-foot">
+          <span class="source">${n.source || ''}</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div class="col-card">
+      <div class="col-head">
+        <span class="col-ticker">${t}</span>
+        <span class="col-count">${d.items.length} article${d.items.length !== 1 ? 's' : ''}</span>
+      </div>
+      <div class="col-body">${rows}</div>
+    </div>`;
+  }).join('');
+}
+
+function startCountdown() {
+  clearInterval(cdTimer);
+  countdown = intervalSec;
+  $('countdown').textContent = fmtCountdown(countdown);
+  cdTimer = setInterval(() => {
+    if (paused) { clearInterval(cdTimer); $('countdown').textContent = ''; return; }
+    countdown--;
+    $('countdown').textContent = countdown > 0 ? fmtCountdown(countdown) : '…';
+    if (countdown <= 0) { clearInterval(cdTimer); refreshAll(false); }
+  }, 1000);
+}
+
+function fmtCountdown(s) {
+  if (s >= 60) return Math.ceil(s / 60) + 'm';
+  return s + 's';
+}
+
+function togglePause() {
+  paused = !paused;
+  const btn = $('pause-btn');
+  if (paused) {
+    clearInterval(cdTimer);
+    $('countdown').textContent = '';
+    btn.textContent = '▶ Resume';
+    btn.className = 'btn-sec active';
+    setLive(false);
+    setStatus('Paused — click Resume to restart auto-refresh.');
+  } else {
+    btn.textContent = '⏸ Pause';
+    btn.className = 'btn-sec';
+    refreshAll(false);
+  }
+}
+
+function updateInterval() {
+  intervalSec = parseInt($('interval-sel').value);
+  if (!paused && tickers.length > 0) startCountdown();
+}
+
+let setupOpen = true;
+function toggleSetup() {
+  setupOpen = !setupOpen;
+  const body = $('setup-body');
+  const chevron = $('setup-chevron');
+  body.style.display = setupOpen ? 'block' : 'none';
+  chevron.style.transform = setupOpen ? 'rotate(0deg)' : 'rotate(-90deg)';
+}
+
+async function fetchEvents() {
+  const apiKey = $('api-key').value.trim();
+  if (!apiKey || tickers.length === 0) return;
+  const today = new Date();
+  const future = new Date();
+  future.setDate(future.getDate() + 90);
+  const fmt = d => d.toISOString().split('T')[0];
+  const from = fmt(today), to = fmt(future);
+
+  let allEvents = [];
+
+  await Promise.all(tickers.map(async t => {
+    try {
+      const [earningsRes, dividendRes] = await Promise.all([
+        fetch(`https://finnhub.io/api/v1/calendar/earnings?symbol=${t}&from=${from}&to=${to}&token=${apiKey}`),
+        fetch(`https://finnhub.io/api/v1/calendar/dividend?symbol=${t}&from=${from}&to=${to}&token=${apiKey}`)
+      ]);
+      if (earningsRes.ok) {
+        const data = await earningsRes.json();
+        (data.earningsCalendar || []).forEach(e => {
+          allEvents.push({ ticker: t, type: 'earnings', date: e.date, detail: e.estimate ? `EPS est. ${e.estimate}` : '', ts: new Date(e.date).getTime() });
+        });
+      }
+      if (dividendRes.ok) {
+        const data = await dividendRes.json();
+        (data.dividendCalendar || []).forEach(e => {
+          allEvents.push({ ticker: t, type: 'dividend', date: e.date, detail: e.amount ? `$${parseFloat(e.amount).toFixed(2)} per share` : '', ts: new Date(e.date).getTime() });
+        });
+      }
+    } catch(e) {}
+  }));
+
+  allEvents.sort((a, b) => a.ts - b.ts);
+  renderEvents(allEvents);
+}
+
+function renderEvents(events) {
+  const section = $('events-section');
+  const body = $('events-body');
+  if (tickers.length === 0) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+
+  if (events.length === 0) {
+    body.innerHTML = '<div style="font-size:13px;color:var(--text3);padding:0.5rem 0;">No upcoming events found in the next 90 days.</div>';
+    return;
+  }
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const rows = events.map(ev => {
+    const evDate = new Date(ev.date);
+    const diffDays = Math.round((evDate - today) / 86400000);
+    const daysLabel = diffDays === 0 ? 'Today' : diffDays === 1 ? 'Tomorrow' : `${diffDays}d away`;
+    const daysClass = diffDays <= 3 ? 'soon' : diffDays <= 14 ? 'upcoming' : 'later';
+    const typeClass = ev.type === 'earnings' ? 'ev-earnings' : ev.type === 'dividend' ? 'ev-dividend' : 'ev-ipo';
+    const typeLabel = ev.type.charAt(0).toUpperCase() + ev.type.slice(1);
+    const fmtDate = evDate.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `<tr>
+      <td><span class="ev-ticker">${ev.ticker}</span></td>
+      <td><span class="ev-type ${typeClass}">${typeLabel}</span></td>
+      <td class="ev-date">${fmtDate}</td>
+      <td><span class="ev-days ${daysClass}">${daysLabel}</span></td>
+      <td class="ev-detail">${ev.detail}</td>
+    </tr>`;
+  }).join('');
+
+  body.innerHTML = `<table class="events-table">
+    <thead><tr>
+      <th>Ticker</th><th>Event</th><th>Date</th><th>When</th><th>Detail</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// Init
+loadState();
+renderPills();
+renderFeed();
+renderEvents([]);
+if (tickers.length > 0 && $('api-key').value.trim()) {
+  refreshAll(true);
+}
+</script>
+</body>
+</html>
