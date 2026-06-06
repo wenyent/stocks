@@ -104,7 +104,7 @@
 
   .setup-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: 1fr auto;
     gap: 12px;
     align-items: flex-end;
   }
@@ -403,7 +403,7 @@
   </div>
 
   <div class="card" style="padding:0;overflow:hidden;">
-    <div onclick="toggleSetup()" style="display:flex;align-items:center;justify-content:space-between;padding:0.85rem 1.5rem;cursor:pointer;user-select:none;" id="setup-toggle">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.85rem 1.5rem;" id="setup-toggle">
       <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
         <span style="font-size:13px;font-weight:500;color:var(--text);">Settings</span>
         <div class="pills" id="pills" style="flex:1;">
@@ -421,16 +421,13 @@
           <button class="btn-sec" style="height:30px;font-size:12px;" onclick="event.stopPropagation();refreshAll(true)">↺ Refresh Now</button>
           <span class="countdown" id="countdown"></span>
         </div>
-        <span id="setup-chevron" style="font-size:14px;color:var(--text3);transition:transform 0.2s;">▾</span>
+        <span id="setup-chevron" onclick="toggleSetup()" style="font-size:14px;color:var(--text3);transition:transform 0.2s;cursor:pointer;padding:4px 6px;">▾</span>
       </div>
     </div>
 
     <div id="setup-body" style="border-top:0.5px solid var(--border);padding:1.25rem 1.5rem;">
       <div class="setup-grid">
-        <div class="field">
-          <label>Finnhub API key <a href="https://finnhub.io/register" target="_blank">get free key ↗</a></label>
-          <input type="password" id="api-key" placeholder="Paste API key here" />
-        </div>
+        <input type="hidden" id="api-key" value="d8i04hhr01qrhuh1m4u0d8i04hhr01qrhuh1m4ug" />
         <div class="field">
           <label>Add ticker</label>
           <input type="text" id="ticker-in" placeholder="e.g. AAPL, MSFT" maxlength="10" autocomplete="off" style="text-transform:uppercase;" />
@@ -438,30 +435,34 @@
         <button class="btn-primary" onclick="addTicker()">+ Add</button>
       </div>
       <div class="status-row" id="status-row" style="margin-top:0.75rem;">
-        <span id="status-txt">Add tickers and your API key to start.</span>
+        <span id="status-txt">Add tickers you would like to monitor.</span>
       </div>
     </div>
   </div>
 
-  <div class="feed-grid" id="feed">
-    <div class="empty-state">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
-        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>
-      </svg>
-      <p>Your live news feed will appear here</p>
-      <small>Get a free Finnhub API key at <a href="https://finnhub.io/register" target="_blank">finnhub.io</a> — no credit card needed</small>
-    </div>
-  </div>
+  <div style="display:grid;grid-template-columns:280px 1fr;gap:1rem;align-items:start;">
 
-  <div id="events-section" style="display:none; margin-top:2rem;">
-    <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:1rem;">
-      <h2 style="font-size:16px;font-weight:600;color:var(--text);letter-spacing:-0.2px;">Upcoming Events</h2>
-      <span style="font-size:12px;color:var(--text3);">Next 90 days · earnings, dividends &amp; IPOs</span>
+    <div id="events-section">
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:0.75rem;">
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);letter-spacing:-0.2px;">Upcoming Events</h2>
+        <span style="font-size:11px;color:var(--text3);">90 days</span>
+      </div>
+      <div class="card" style="padding:0.75rem 1rem;" id="events-body">
+        <div style="font-size:12px;color:var(--text3);padding:0.25rem 0;">Add tickers to see events.</div>
+      </div>
     </div>
-    <div class="card" id="events-body">
-      <div style="font-size:13px;color:var(--text3);padding:0.5rem 0;">Loading events…</div>
+
+    <div class="feed-grid" id="feed">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+          <path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>
+        </svg>
+        <p>Your live news feed will appear here</p>
+        <small>Add tickers above to get started</small>
+      </div>
     </div>
+
   </div>
 
 </div>
@@ -777,10 +778,11 @@ async function fetchEvents() {
 }
 
 function renderEvents(events) {
-  const section = $('events-section');
   const body = $('events-body');
-  if (tickers.length === 0) { section.style.display = 'none'; return; }
-  section.style.display = 'block';
+  if (tickers.length === 0) {
+    body.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:0.25rem 0;">Add tickers to see events.</div>';
+    return;
+  }
 
   if (events.length === 0) {
     body.innerHTML = '<div style="font-size:13px;color:var(--text3);padding:0.5rem 0;">No upcoming events found in the next 90 days.</div>';
@@ -791,26 +793,25 @@ function renderEvents(events) {
   const rows = events.map(ev => {
     const evDate = new Date(ev.date);
     const diffDays = Math.round((evDate - today) / 86400000);
-    const daysLabel = diffDays === 0 ? 'Today' : diffDays === 1 ? 'Tomorrow' : `${diffDays}d away`;
+    const daysLabel = diffDays === 0 ? 'Today' : diffDays === 1 ? 'Tomorrow' : `${diffDays}d`;
     const daysClass = diffDays <= 3 ? 'soon' : diffDays <= 14 ? 'upcoming' : 'later';
     const typeClass = ev.type === 'earnings' ? 'ev-earnings' : ev.type === 'dividend' ? 'ev-dividend' : 'ev-ipo';
     const typeLabel = ev.type.charAt(0).toUpperCase() + ev.type.slice(1);
-    const fmtDate = evDate.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
-    return `<tr>
-      <td><span class="ev-ticker">${ev.ticker}</span></td>
-      <td><span class="ev-type ${typeClass}">${typeLabel}</span></td>
-      <td class="ev-date">${fmtDate}</td>
-      <td><span class="ev-days ${daysClass}">${daysLabel}</span></td>
-      <td class="ev-detail">${ev.detail}</td>
-    </tr>`;
+    const fmtDate = evDate.toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
+    return `<div style="padding:0.65rem 0;border-bottom:0.5px solid var(--border);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <span class="ev-ticker">${ev.ticker}</span>
+        <span class="ev-days ${daysClass}">${daysLabel}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:${ev.detail ? '3px' : '0'};">
+        <span class="ev-type ${typeClass}">${typeLabel}</span>
+        <span class="ev-date">${fmtDate}</span>
+      </div>
+      ${ev.detail ? `<div class="ev-detail">${ev.detail}</div>` : ''}
+    </div>`;
   }).join('');
 
-  body.innerHTML = `<table class="events-table">
-    <thead><tr>
-      <th>Ticker</th><th>Event</th><th>Date</th><th>When</th><th>Detail</th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
+  body.innerHTML = `<div style="margin:0 -1rem;padding:0 1rem;">${rows}<div style="height:0.25rem;"></div></div>`;
 }
 
 // Init
